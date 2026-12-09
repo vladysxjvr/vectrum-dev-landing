@@ -517,8 +517,8 @@ function chevronGeo(size, depth = 0.08) {
 }
 const sneaker = (x, dark = false) => {
   const g = new THREE.Group();
-  const up = sphere(mat(dark ? BRAND.navy : BRAND.white, { rough: 0.45 }), 0.2, 0.13, 0.3); up.position.y = 0.13;
-  const sole = sphere(mat(dark ? '#0B1024' : BRAND.red, { rough: 0.4 }), 0.22, 0.06, 0.32); sole.position.y = 0.05;
+  const up = sphere(mat(dark ? BRAND.navy : BRAND.white, dark ? { rough: 0.9, clear: 0 } : { rough: 0.45 }), 0.2, 0.13, 0.3); up.position.y = 0.13;
+  const sole = sphere(mat(dark ? '#0B1024' : BRAND.red, dark ? { rough: 0.9, clear: 0 } : { rough: 0.4 }), 0.22, 0.06, 0.32); sole.position.y = 0.05;
   const sw = mesh(chevronGeo(0.12, 0.02), mat(BRAND.blue)); sw.rotation.y = Math.sign(x) * Math.PI / 2; sw.position.set(Math.sign(x) * 0.2, 0.14, 0);
   g.add(up, sole, sw); g.position.set(x, 0, 0.08); return g;
 };
