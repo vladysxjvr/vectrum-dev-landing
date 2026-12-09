@@ -163,6 +163,12 @@ function makeFace(group, place, emotion, { s = 1, glow = false, glowColor = '#CF
       tear.add(d, c); put(tear, -EX - 0.05, EY - 0.17, 0.04);
       break;
     }
+    case 'cool': {
+      [-EX, EX].forEach(x => { const e = oval(x, 1.05, [0.5, -0.2]); e.children[0].scale.y = 0.5; });
+      brow(-EX, EY + 0.07, -0.06); brow(EX, EY + 0.07, 0.06);
+      const a = arc(0.05, MY + 0.02, 0.08, false); a.children[0].rotation.z = Math.PI + 0.35; break;
+    }
+    case 'smirk': { const a = arc(0.06, MY + 0.02, 0.09, false); a.children[0].rotation.z = Math.PI + 0.35; break; }
     case 'owl': oval(-EX, 1.15); oval(EX, 1.15); break;
     default: oval(-EX); oval(EX); smile(); cheeks();
   }
@@ -498,7 +504,119 @@ function buildBug(emotion) {
   return { body, arms: [armN, armP], blinkers, extras: {}, propAnchor: new THREE.Vector3(1.05, 2.75, 0.2) };
 }
 
-const BUILDERS = { vectr: buildVectr, bit: buildBit, brace: buildBrace, cursor: buildCursor, owl: buildOwl, rocket: buildRocket, pixel: buildPixel, bug: buildBug };
+// ---------- streetwear set ----------
+function chevronGeo(size, depth = 0.08) {
+  const sh = roundedPoly([[-0.5, 0.5], [-0.1, 0.5], [0.5, 0], [-0.1, -0.5], [-0.5, -0.5], [0.08, 0]], [0.06, 0.06, 0.1, 0.06, 0.06, 0.06]);
+  const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3 });
+  g.center(); g.scale(size, size, 1); return g;
+}
+const sneaker = (x) => {
+  const g = new THREE.Group();
+  const up = sphere(mat(BRAND.white, { rough: 0.45 }), 0.2, 0.13, 0.3); up.position.y = 0.13;
+  const sole = sphere(mat(BRAND.red, { rough: 0.4 }), 0.22, 0.06, 0.32); sole.position.y = 0.05;
+  const sw = mesh(chevronGeo(0.12, 0.02), mat(BRAND.blue)); sw.rotation.y = Math.sign(x) * Math.PI / 2; sw.position.set(Math.sign(x) * 0.2, 0.14, 0);
+  g.add(up, sole, sw); g.position.set(x, 0, 0.08); return g;
+};
+const NOARMS = () => [new THREE.Group(), new THREE.Group()];
+
+// 9. Глитч — hacker in a hoodie, void face with glowing chevron eyes
+function buildHoodie() {
+  const body = new THREE.Group(), cloth = mat('#1A2350', { rough: 0.85, clear: 0 });
+  const hood = sphere(cloth, 0.68, 0.74, 0.66); hood.position.y = 1.62; body.add(hood);
+  const voidF = sphere(mat('#04060C', { rough: 0.9, clear: 0 }), 0.46, 0.5, 0.22); voidF.position.set(0, 1.56, 0.5); body.add(voidF);
+  const rim = mesh(new THREE.TorusGeometry(0.47, 0.07, 16, 64), cloth); rim.scale.set(1, 1.08, 1); rim.position.set(0, 1.56, 0.56); body.add(rim);
+  const glow = mat('#7FA0FF', { glow: true });
+  const blinkers = [];
+  [-1, 1].forEach(k => { const e = mesh(chevronGeo(0.16, 0.03), glow); e.rotation.z = k > 0 ? Math.PI : 0; e.position.set(k * 0.15, 1.62, 0.7); body.add(e); blinkers.push(e); });
+  const cur = capsule(mat(BRAND.red, { glow: true }), 0.022, 0.08); cur.rotation.z = Math.PI / 2; cur.position.set(0.02, 1.43, 0.71); body.add(cur);
+  const torso = mesh(new RoundedBoxGeometry(1.15, 0.95, 0.72, 6, 0.32), cloth); torso.position.y = 0.82; body.add(torso);
+  const pocket = mesh(new RoundedBoxGeometry(0.62, 0.24, 0.06, 4, 0.05), mat('#151C42', { rough: 0.85, clear: 0 })); pocket.position.set(0, 0.6, 0.36); body.add(pocket);
+  const logo = mesh(chevronGeo(0.2, 0.02), mat(BRAND.blue, { rough: 0.6 })); logo.position.set(0.24, 1.0, 0.37); body.add(logo);
+  [-1, 1].forEach(k => {
+    const st = capsule(mat(BRAND.white), 0.018, 0.26); st.position.set(k * 0.12, 1.08, 0.4); body.add(st);
+    const leg = capsule(mat('#0E1430', { rough: 0.8, clear: 0 }), 0.1, 0.12); leg.position.set(k * 0.25, 0.3, 0); body.add(leg);
+    body.add(sneaker(k * 0.27));
+  });
+  const limb = { len: 0.5, r: 0.12, armMat: cloth, handMat: cloth, handR: 0.13 };
+  return { body, arms: [makeArm(-1, new THREE.Vector3(-0.6, 1.12, 0), limb), makeArm(1, new THREE.Vector3(0.6, 1.12, 0), limb)], blinkers, extras: {}, propAnchor: new THREE.Vector3(1, 2.6, 0.2) };
+}
+
+// 10. Вектр Swag — the logo-character with shades and a backwards cap
+function buildSwag() {
+  const r = buildVectr('smirk');
+  const g = new THREE.Group(), lens = mat('#05070D', { rough: 0.04, clear: 1 });
+  [-1, 1].forEach(k => { const l = mesh(new RoundedBoxGeometry(0.4, 0.22, 0.08, 4, 0.06), lens); l.position.x = k * 0.25; l.rotation.z = -k * 0.06; g.add(l); });
+  const br = capsule(lens, 0.02, 0.1); br.rotation.z = Math.PI / 2; br.position.y = 0.05; g.add(br);
+  const shine = capsule(mat('#ffffff', { glow: true }), 0.012, 0.08); shine.rotation.z = 0.9; shine.position.set(-0.32, 0.03, 0.05); g.add(shine);
+  g.position.set(0, 1.68, 0.52); r.body.add(g);
+  const cap = new THREE.Group();
+  const dome = mesh(new THREE.SphereGeometry(0.5, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), mat(BRAND.red, { rough: 0.6, clear: 0.1 })); dome.scale.set(1, 0.6, 0.85);
+  const brim = mesh(new RoundedBoxGeometry(0.62, 0.05, 0.42, 3, 0.02), mat(BRAND.navy, { rough: 0.6 })); brim.position.set(0, 0.02, -0.5);
+  const btn = sphere(mat(BRAND.navy), 0.05); btn.position.y = 0.3;
+  cap.add(dome, brim, btn); cap.position.set(0, 2.34, -0.02); cap.rotation.set(0, 2.5, 0.08); r.body.add(cap);
+  r.blinkers = [];
+  return r;
+}
+
+// 11. Пилот — helmet with a mirrored visor
+function buildPilot() {
+  const body = new THREE.Group();
+  const helm = sphere(mat(BRAND.white, { rough: 0.3, clear: 1 }), 0.72, 0.7, 0.72); helm.position.y = 1.6; body.add(helm);
+  const visor = sphere(new THREE.MeshPhysicalMaterial({ color: '#0A1030', metalness: 0.9, roughness: 0.06, clearcoat: 1 }), 0.58, 0.4, 0.5); visor.position.set(0, 1.6, 0.3); body.add(visor);
+  const stripe = mesh(new THREE.TorusGeometry(0.72, 0.06, 12, 64, Math.PI), mat(BRAND.red, { rough: 0.4 })); stripe.rotation.y = Math.PI / 2; stripe.position.y = 1.6; body.add(stripe);
+  const dec = mesh(chevronGeo(0.2, 0.02), mat(BRAND.blue)); dec.rotation.set(-1.0, 0, Math.PI / 2); dec.position.set(0, 2.12, 0.38); body.add(dec);
+  const blinkers = [];
+  [-1, 1].forEach(k => { const e = new THREE.Group(); e.add(sphere(mat('#9DB7FF', { glow: true }), 0.06, 0.035, 0.01)); e.position.set(k * 0.2, 1.62, 0.79); body.add(e); blinkers.push(e); });
+  const torso = mesh(new RoundedBoxGeometry(0.95, 0.75, 0.62, 6, 0.26), mat(BRAND.blue)); torso.position.y = 0.78; body.add(torso);
+  const panel = mesh(new RoundedBoxGeometry(0.4, 0.26, 0.06, 3, 0.05), mat(BRAND.navy)); panel.position.set(0, 0.82, 0.31); body.add(panel);
+  [['#F0414E', -0.1], ['#7FA0FF', 0.05], ['#ffffff', 0.15]].forEach(([c, x]) => { const l = sphere(mat(c, { glow: true }), 0.028); l.position.set(x, 0.84, 0.35); body.add(l); });
+  [-1, 1].forEach(k => { const leg = capsule(mat(BRAND.navy), 0.1, 0.12); leg.position.set(k * 0.22, 0.3, 0); body.add(leg);
+    const boot = sphere(mat(BRAND.navy, { rough: 0.5 }), 0.18, 0.12, 0.26); boot.position.set(k * 0.23, 0.1, 0.06); body.add(boot); });
+  const limb = { len: 0.42, r: 0.1, armMat: mat(BRAND.blue), handMat: mat(BRAND.white, { rough: 0.5 }), handR: 0.13 };
+  return { body, arms: [makeArm(-1, new THREE.Vector3(-0.56, 1.05, 0), limb), makeArm(1, new THREE.Vector3(0.56, 1.05, 0), limb)], blinkers, extras: {}, propAnchor: new THREE.Vector3(1, 2.6, 0.2) };
+}
+
+// 12. Око — a floating orb drone with a lens eye
+function buildOrb() {
+  const body = new THREE.Group();
+  const shell = sphere(new THREE.MeshPhysicalMaterial({ color: '#141A33', metalness: 0.5, roughness: 0.2, clearcoat: 1 }), 0.72); shell.position.y = 1.4; body.add(shell);
+  const ring = mesh(new THREE.TorusGeometry(0.36, 0.06, 20, 64), new THREE.MeshPhysicalMaterial({ color: BRAND.blue, metalness: 0.8, roughness: 0.2 })); ring.position.set(0, 1.4, 0.66); body.add(ring);
+  const lens = sphere(mat('#05070D', { rough: 0.03, clear: 1 }), 0.31, 0.31, 0.12); lens.position.set(0, 1.4, 0.66); body.add(lens);
+  const iris = mesh(new THREE.TorusGeometry(0.15, 0.025, 12, 48), mat('#7FA0FF', { glow: true })); iris.position.set(0, 1.4, 0.77); body.add(iris);
+  const pupil = sphere(mat(BRAND.red, { glow: true }), 0.06, 0.06, 0.02); pupil.position.set(0, 1.4, 0.78); body.add(pupil);
+  const fin = mesh(chevronGeo(0.36, 0.08), mat(BRAND.blue)); fin.rotation.set(0, Math.PI / 2, Math.PI / 2); fin.position.set(0, 2.14, -0.05); body.add(fin);
+  [-1, 1].forEach(k => {
+    const t = mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.3, 32), mat(BRAND.navy)); t.rotation.z = Math.PI / 2; t.position.set(k * 0.78, 1.36, 0); body.add(t);
+    const g = mesh(new THREE.TorusGeometry(0.12, 0.025, 10, 32), mat('#7FA0FF', { glow: true })); g.rotation.y = Math.PI / 2; g.position.set(k * 0.94, 1.36, 0); body.add(g);
+  });
+  const halo = mesh(new THREE.TorusGeometry(1.0, 0.018, 8, 96), mat(BRAND.blue, { glow: true })); halo.rotation.x = Math.PI / 2; halo.position.y = 0.92; halo.scale.setScalar(0.85); body.add(halo);
+  return { body, arms: NOARMS(), blinkers: [iris], extras: {}, propAnchor: new THREE.Vector3(1, 2.5, 0.2) };
+}
+
+// 13. Вандал — graffiti kid with a bandana mask
+function buildBandit() {
+  const body = new THREE.Group();
+  const head = sphere(mat(BRAND.blue), 0.74, 0.7, 0.7); head.position.y = 1.5; body.add(head);
+  const band = mesh(new THREE.SphereGeometry(1, 48, 32, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.3), mat(BRAND.red, { rough: 0.75, clear: 0 }));
+  band.scale.set(0.76, 0.72, 0.73); band.position.y = 1.5; body.add(band);
+  const tip = mesh(new THREE.ConeGeometry(0.28, 0.4, 4), mat(BRAND.red, { rough: 0.75, clear: 0 })); tip.rotation.x = Math.PI; tip.scale.z = 0.25; tip.position.set(0, 1.0, 0.6); body.add(tip);
+  [-1, 1].forEach(k => { const t = capsule(mat(BRAND.red, { rough: 0.75, clear: 0 }), 0.05, 0.22); t.position.set(k * 0.12, 1.25, -0.75); t.rotation.set(0.5, 0, k * 0.6); body.add(t); });
+  const mark = mesh(chevronGeo(0.22, 0.03), mat(BRAND.white)); mark.rotation.z = Math.PI / 2; mark.position.set(0, 1.93, 0.55); mark.rotation.x = -0.6; body.add(mark);
+  const faceGroup = new THREE.Group(); faceGroup.position.set(0, 1.5, 0); body.add(faceGroup);
+  const blinkers = makeFace(faceGroup, ellPlacer(0.74, 0.7, 0.7, 0.05), 'cool', { s: 1.15 }).slice(0, 2);
+  faceGroup.children.slice(-1)[0].visible = false; // mouth hidden by the bandana
+  const torso = mesh(new RoundedBoxGeometry(0.85, 0.62, 0.56, 6, 0.24), mat('#141A33', { rough: 0.7, clear: 0.1 })); torso.position.y = 0.66; body.add(torso);
+  const tag = mesh(chevronGeo(0.18, 0.02), mat(BRAND.red)); tag.position.set(-0.18, 0.72, 0.29); body.add(tag);
+  [-1, 1].forEach(k => { const leg = capsule(mat('#0E1430'), 0.08, 0.08); leg.position.set(k * 0.22, 0.27, 0); body.add(leg); body.add(sneaker(k * 0.24)); });
+  const limb = { len: 0.36, r: 0.08, armMat: mat('#141A33', { rough: 0.7 }), handMat: mat(BRAND.blue), handR: 0.11 };
+  const armP = makeArm(1, new THREE.Vector3(0.5, 0.88, 0), limb);
+  const can = new THREE.Group();
+  const cb = mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.3, 32), mat(BRAND.red, { rough: 0.3 })); const cc = mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.07, 24), mat(BRAND.white)); cc.position.y = 0.18; can.add(cb, cc);
+  can.position.set(0, -0.5, 0.05); armP.add(can);
+  return { body, arms: [makeArm(-1, new THREE.Vector3(-0.5, 0.88, 0), limb), armP], blinkers, extras: {}, propAnchor: new THREE.Vector3(1, 2.5, 0.2) };
+}
+
+const BUILDERS = { vectr: buildVectr, bit: buildBit, brace: buildBrace, cursor: buildCursor, owl: buildOwl, rocket: buildRocket, pixel: buildPixel, bug: buildBug, hoodie: buildHoodie, swag: buildSwag, pilot: buildPilot, orb: buildOrb, bandit: buildBandit };
 
 export function buildMascot(id, { emotion = 'happy', pose = 'idle' } = {}, font = null) {
   const parts = BUILDERS[id](emotion, font);
@@ -533,6 +651,7 @@ export function animateRig(rig, t, live = true) {
   // blink every ~3.4s
   const ph = (t % 3.4) / 3.4, blink = live && ph > 0.95 ? 0.12 : 1;
   rig.blinkers.forEach(b => (b.scale.y = blink));
+  if (rig.id === 'orb') rig.mover.position.y += 0.08 * Math.sin(t * 1.6);
   // props float
   rig.props.userData.items.forEach((it, i) => { it.position.y = (it.userData.y0 ??= it.position.y) + 0.06 * Math.sin(t * 2.4 + i * 1.7); });
   if (rig.extras.dashes) { rig.extras.dashes.visible = rig.pose === 'celebrate'; rig.extras.dashes.position.x = -0.05 * (p.jump || 0); }
