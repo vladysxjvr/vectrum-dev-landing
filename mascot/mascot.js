@@ -515,10 +515,10 @@ function chevronGeo(size, depth = 0.08) {
   const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3 });
   g.center(); g.scale(size, size, 1); return g;
 }
-const sneaker = (x) => {
+const sneaker = (x, dark = false) => {
   const g = new THREE.Group();
-  const up = sphere(mat(BRAND.white, { rough: 0.45 }), 0.2, 0.13, 0.3); up.position.y = 0.13;
-  const sole = sphere(mat(BRAND.red, { rough: 0.4 }), 0.22, 0.06, 0.32); sole.position.y = 0.05;
+  const up = sphere(mat(dark ? BRAND.navy : BRAND.white, { rough: 0.45 }), 0.2, 0.13, 0.3); up.position.y = 0.13;
+  const sole = sphere(mat(dark ? '#0B1024' : BRAND.red, { rough: 0.4 }), 0.22, 0.06, 0.32); sole.position.y = 0.05;
   const sw = mesh(chevronGeo(0.12, 0.02), mat(BRAND.blue)); sw.rotation.y = Math.sign(x) * Math.PI / 2; sw.position.set(Math.sign(x) * 0.2, 0.14, 0);
   g.add(up, sole, sw); g.position.set(x, 0, 0.08); return g;
 };
@@ -596,7 +596,7 @@ function buildHoodie(emotion) {
   [-1, 1].forEach(k => {
     const st = capsule(mat(BRAND.white), 0.018, 0.26); st.position.set(k * 0.12, 1.08, 0.4); body.add(st);
     const leg = capsule(mat('#0E1430', { rough: 0.8, clear: 0 }), 0.1, 0.12); leg.position.set(k * 0.25, 0.3, 0); body.add(leg);
-    body.add(sneaker(k * 0.27));
+    body.add(sneaker(k * 0.27, true));
   });
   const limb = { len: 0.5, r: 0.12, armMat: cloth, handMat: cloth, handR: 0.13 };
   return { body, arms: [makeArm(-1, new THREE.Vector3(-0.6, 1.12, 0), limb), makeArm(1, new THREE.Vector3(0.6, 1.12, 0), limb)], blinkers, extras: {}, propAnchor: new THREE.Vector3(0.85, 2.4, 0.2) };
