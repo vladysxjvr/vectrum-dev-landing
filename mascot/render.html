@@ -10,6 +10,7 @@
 <canvas id="c"></canvas>
 <script type="module">
 // Used by tools/render.mjs to export transparent PNG stills and animation frames.
+import * as THREE from 'three';
 import { buildMascot, animateRig } from './mascot.js';
 import { createStage, loadFont } from './stage.js';
 
@@ -20,10 +21,11 @@ const ANGLES = { front: 0, three: -0.55, side: -Math.PI / 2, back: Math.PI, slig
 // list: [{c, e, p, a, x}], t: seconds, live: blink/tail-blink on
 window.shot = ({ list, shadow = true, t = 0.35, live = false, w = 1024, h = 1024, width = 1, centerY = 1.45 }) => {
   const rigs = list.map(s => {
-    const r = buildMascot(s.c, { emotion: s.e || 'happy', pose: s.p || 'idle' }, font);
+    const r = buildMascot(s.c, { emotion: s.e || 'happy', pose: s.p || 'idle', props: s.pr }, font);
     r.root.rotation.y = ANGLES[s.a || 'slight'] ?? 0;
     r.root.position.x = s.x || 0;
     animateRig(r, s.t ?? t, live);
+    if (s.fx) applyFx(r, s.fx);
     return r;
   });
   stage.setRigs(rigs);
@@ -33,6 +35,32 @@ window.shot = ({ list, shadow = true, t = 0.35, live = false, w = 1024, h = 1024
   stage.render();
   return stage.renderer.domElement.toDataURL('image/png');
 };
+// Per-frame choreography overrides (see tools that generate animation jobs).
+function applyFx(r, f) {
+  const m = r.mover, hd = r.extras.head;
+  m.position.x += f.dx || 0; m.position.y += f.lift || 0; m.position.z += f.dz || 0;
+  if (f.rz != null) m.rotation.z = f.rz;
+  if (f.ry != null) m.rotation.y = f.ry;
+  if (f.sq != null) r.body.scale.set(1 / Math.sqrt(f.sq), f.sq, 1 / Math.sqrt(f.sq));
+  if (f.pulse != null) m.scale.setScalar(f.pulse);
+  if (hd) { hd.rotation.x = f.hx || 0; hd.rotation.z = f.hz || 0; hd.rotation.y = f.hy || 0; }
+  if (f.aN != null) r.arms[0].rotation.z = f.aN;
+  if (f.aP != null) r.arms[1].rotation.z = f.aP;
+  if (f.sh != null) r.arms.forEach(a => { a.userData.y0 ??= a.position.y; a.position.y = a.userData.y0 + f.sh; });
+  if (r.extras.legs) { r.extras.legs[0].position.y = f.lL || 0; r.extras.legs[1].position.y = f.lR || 0; }
+  r.blinkers.forEach(b => {
+    if (f.es != null) b.scale.set(f.es, f.es, 1);
+    if (f.ey != null) b.scale.y *= f.ey;
+    if (f.ex) b.position.x += f.ex;
+    if (f.eyy) b.position.y += f.eyy;
+  });
+  if (f.ps != null) r.props.scale.setScalar(Math.max(0.001, f.ps));
+  r.props.position.y += f.py || 0;
+  if (f.gl != null && f.gl > 0 && f.gl < 1 && r.extras.hin) {
+    const g = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.12, 4, 12), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }));
+    g.rotation.z = 0.7; g.position.set(-0.3 + 0.6 * f.gl, 1.6, 0.728); r.extras.hin.add(g);
+  }
+}
 window.ready = true;
 </script>
 </body>

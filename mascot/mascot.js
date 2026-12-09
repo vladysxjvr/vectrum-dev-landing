@@ -587,19 +587,23 @@ function glitchFace(body, emotion) {
 // 9. Глитч — hacker in a hoodie, void face with glowing chevron eyes
 function buildHoodie(emotion) {
   const body = new THREE.Group(), cloth = mat('#1A2350', { rough: 0.85, clear: 0 });
-  const hood = sphere(cloth, 0.68, 0.74, 0.66); hood.position.y = 1.62; body.add(hood);
-  const voidF = sphere(mat('#04060C', { rough: 0.9, clear: 0 }), 0.46, 0.5, 0.22); voidF.position.set(0, 1.56, 0.5); body.add(voidF);
-  const rim = mesh(new THREE.TorusGeometry(0.47, 0.07, 16, 64), cloth); rim.scale.set(1, 1.08, 1); rim.position.set(0, 1.56, 0.56); body.add(rim);
-  const blinkers = glitchFace(body, emotion);
+  // head pivots at the neck so it can tilt; parts keep their absolute coordinates inside `hin`
+  const head = new THREE.Group(); head.position.y = 1.15; const hin = new THREE.Group(); hin.position.y = -1.15; head.add(hin); body.add(head);
+  const hood = sphere(cloth, 0.68, 0.74, 0.66); hood.position.y = 1.62; hin.add(hood);
+  const voidF = sphere(mat('#04060C', { rough: 0.9, clear: 0 }), 0.46, 0.5, 0.22); voidF.position.set(0, 1.56, 0.5); hin.add(voidF);
+  const rim = mesh(new THREE.TorusGeometry(0.47, 0.07, 16, 64), cloth); rim.scale.set(1, 1.08, 1); rim.position.set(0, 1.56, 0.56); hin.add(rim);
+  const blinkers = glitchFace(hin, emotion);
   const torso = mesh(new RoundedBoxGeometry(1.15, 0.95, 0.72, 6, 0.32), cloth); torso.position.y = 0.82; body.add(torso);
   const logo = vectrumLogo(0.26); logo.position.set(0.02, 0.74, 0.37); body.add(logo);
+  const legs = [];
   [-1, 1].forEach(k => {
     const st = capsule(mat(BRAND.white), 0.018, 0.26); st.position.set(k * 0.12, 1.08, 0.4); body.add(st);
-    const leg = capsule(mat('#0E1430', { rough: 0.8, clear: 0 }), 0.1, 0.12); leg.position.set(k * 0.25, 0.3, 0); body.add(leg);
-    body.add(sneaker(k * 0.27, true));
+    const lg = new THREE.Group(); legs.push(lg); body.add(lg);
+    const leg = capsule(mat('#0E1430', { rough: 0.8, clear: 0 }), 0.1, 0.12); leg.position.set(k * 0.25, 0.3, 0); lg.add(leg);
+    lg.add(sneaker(k * 0.27, true));
   });
   const limb = { len: 0.5, r: 0.12, armMat: cloth, handMat: cloth, handR: 0.13 };
-  return { body, arms: [makeArm(-1, new THREE.Vector3(-0.6, 1.12, 0), limb), makeArm(1, new THREE.Vector3(0.6, 1.12, 0), limb)], blinkers, extras: {}, propAnchor: new THREE.Vector3(0.85, 2.4, 0.2) };
+  return { body, arms: [makeArm(-1, new THREE.Vector3(-0.6, 1.12, 0), limb), makeArm(1, new THREE.Vector3(0.6, 1.12, 0), limb)], blinkers, extras: { head, hin, legs }, propAnchor: new THREE.Vector3(0.85, 2.4, 0.2) };
 }
 
 // 10. Вектр Swag — the logo-character with shades and a backwards cap
@@ -679,16 +683,16 @@ function buildBandit() {
 
 const BUILDERS = { vectr: buildVectr, bit: buildBit, brace: buildBrace, cursor: buildCursor, owl: buildOwl, rocket: buildRocket, pixel: buildPixel, bug: buildBug, hoodie: buildHoodie, swag: buildSwag, pilot: buildPilot, orb: buildOrb, bandit: buildBandit };
 
-export function buildMascot(id, { emotion = 'happy', pose = 'idle' } = {}, font = null) {
+export function buildMascot(id, { emotion = 'happy', pose = 'idle', props } = {}, font = null) {
   const parts = BUILDERS[id](emotion, font);
   const root = new THREE.Group();
   const mover = new THREE.Group(); // jump / bob
   root.add(mover);
   mover.add(parts.body, ...parts.arms);
   if (parts.extras.dashes) mover.add(parts.extras.dashes);
-  const props = makeProps(emotion, font, parts.propAnchor); mover.add(props);
+  const propsG = makeProps(props ?? emotion, font, parts.propAnchor); mover.add(propsG);
   root.traverse(o => { if (o.isMesh) o.receiveShadow = false; });
-  return { id, root, mover, emotion, pose, props, ...parts };
+  return { id, root, mover, emotion, pose, props: propsG, ...parts };
 }
 
 const POSE = {
