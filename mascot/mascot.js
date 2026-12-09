@@ -519,6 +519,23 @@ const sneaker = (x) => {
 };
 const NOARMS = () => [new THREE.Group(), new THREE.Group()];
 
+// Vectrum logo in 3D: two-tone chevron + blue and red dashes (as img/logo.png)
+function vectrumLogo(size) {
+  const g = new THREE.Group();
+  const part = (pts, col) => {
+    const sh = roundedPoly(pts, pts.map(() => 0.035));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 4 });
+    return mesh(geo, mat(col, { rough: 0.35, clear: 0.8 }));
+  };
+  g.add(part([[-0.28, 0.5], [0.12, 0.5], [0.52, 0], [0.12, 0]], BRAND.blue));
+  g.add(part([[0.12, 0], [0.52, 0], [0.12, -0.5], [-0.28, -0.5]], BRAND.blueDeep));
+  [[BRAND.blue, 0.09, -0.42, 0.5], [BRAND.red, -0.13, -0.38, 0.3]].forEach(([c, y, x, len]) => {
+    const d = capsule(mat(c, { rough: 0.35, clear: 0.8 }), 0.055, len); d.rotation.z = Math.PI / 2; d.position.set(x, y, 0.04); g.add(d);
+  });
+  g.scale.setScalar(size);
+  return g;
+}
+
 // 9. Глитч — hacker in a hoodie, void face with glowing chevron eyes
 function buildHoodie() {
   const body = new THREE.Group(), cloth = mat('#1A2350', { rough: 0.85, clear: 0 });
@@ -530,8 +547,7 @@ function buildHoodie() {
   [-1, 1].forEach(k => { const e = mesh(chevronGeo(0.16, 0.03), glow); e.rotation.z = k > 0 ? Math.PI : 0; e.position.set(k * 0.15, 1.62, 0.7); body.add(e); blinkers.push(e); });
   const cur = capsule(mat(BRAND.red, { glow: true }), 0.022, 0.08); cur.rotation.z = Math.PI / 2; cur.position.set(0.02, 1.43, 0.71); body.add(cur);
   const torso = mesh(new RoundedBoxGeometry(1.15, 0.95, 0.72, 6, 0.32), cloth); torso.position.y = 0.82; body.add(torso);
-  const pocket = mesh(new RoundedBoxGeometry(0.62, 0.24, 0.06, 4, 0.05), mat('#151C42', { rough: 0.85, clear: 0 })); pocket.position.set(0, 0.6, 0.36); body.add(pocket);
-  const logo = mesh(chevronGeo(0.2, 0.02), mat(BRAND.blue, { rough: 0.6 })); logo.position.set(0.24, 1.0, 0.37); body.add(logo);
+  const logo = vectrumLogo(0.26); logo.position.set(0.02, 0.74, 0.37); body.add(logo);
   [-1, 1].forEach(k => {
     const st = capsule(mat(BRAND.white), 0.018, 0.26); st.position.set(k * 0.12, 1.08, 0.4); body.add(st);
     const leg = capsule(mat('#0E1430', { rough: 0.8, clear: 0 }), 0.1, 0.12); leg.position.set(k * 0.25, 0.3, 0); body.add(leg);
