@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Vectrum Dev — mascot renderer</title>
+<style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+// Used by tools/render.mjs to export transparent PNG stills and animation frames.
+import { buildMascot, animateRig } from './mascot.js';
+import { createStage, loadFont } from './stage.js';
+
+const font = await loadFont();
+const stage = createStage(document.getElementById('c'), { preserve: true });
+const ANGLES = { front: 0, three: -0.55, side: -Math.PI / 2, back: Math.PI, slight: -0.28 };
+
+// list: [{c, e, p, a, x}], t: seconds, live: blink/tail-blink on
+window.shot = ({ list, t = 0.35, live = false, w = 1024, h = 1024, width = 1, centerY = 1.45 }) => {
+  const rigs = list.map(s => {
+    const r = buildMascot(s.c, { emotion: s.e || 'happy', pose: s.p || 'idle' }, font);
+    r.root.rotation.y = ANGLES[s.a || 'slight'] ?? 0;
+    r.root.position.x = s.x || 0;
+    animateRig(r, s.t ?? t, live);
+    return r;
+  });
+  stage.setRigs(rigs);
+  stage.resize(w, h);
+  stage.frame(width, centerY);
+  stage.render();
+  return stage.renderer.domElement.toDataURL('image/png');
+};
+window.ready = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vectrum Dev — маскот: выбор концепции</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0d1019; --ink:#F2F4FA; --muted:#9AA3B8; --line:rgba(255,255,255,.08); --accent:#4D76F7; --red:#F0414E; }
+  * { box-sizing: border-box; }
+  body { margin:0; background: radial-gradient(1200px 600px at 50% -10%, rgba(77,118,247,.25), transparent 60%), var(--bg); color:var(--ink); font-family:'Raleway','Segoe UI',system-ui,sans-serif; }
+  header { max-width:1240px; margin:0 auto; padding:56px 24px 24px; }
+  h1 { font-size:clamp(28px,4vw,44px); margin:0 0 12px; font-weight:800; }
+  h1 span { color:var(--accent); }
+  .lead { color:var(--muted); max-width:760px; line-height:1.55; margin:0; }
+  .palette { display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; }
+  .sw { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+  .sw i { width:18px; height:18px; border-radius:6px; display:block; border:1px solid var(--line); }
+  main { max-width:1240px; margin:0 auto; padding:12px 24px 80px; display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:20px; }
+  .card { background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:24px; overflow:hidden; display:flex; flex-direction:column; }
+  .hero { position:relative; aspect-ratio:1; background:radial-gradient(60% 55% at 50% 55%, rgba(77,118,247,.22), transparent 70%); cursor:zoom-in; }
+  .hero img { width:100%; height:100%; object-fit:contain; display:block; }
+  .num { position:absolute; top:16px; left:16px; font-weight:800; font-size:13px; letter-spacing:.08em; color:var(--muted); }
+  .views { display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid var(--line); }
+  .views img { width:100%; aspect-ratio:1; object-fit:contain; display:block; cursor:zoom-in; }
+  .views img + img { border-left:1px solid var(--line); }
+  .body { padding:20px 22px 22px; display:flex; flex-direction:column; gap:10px; flex:1; }
+  .title { display:flex; align-items:baseline; gap:10px; }
+  .title h2 { margin:0; font-size:24px; font-weight:800; }
+  .title small { color:var(--accent); font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.06em; }
+  .body p { margin:0; color:var(--muted); line-height:1.5; font-size:15px; }
+  .body p b { color:var(--ink); font-weight:600; }
+  .btn { margin-top:auto; align-self:flex-start; background:var(--accent); color:#fff; border:0; border-radius:12px; padding:11px 18px; font:600 14px 'Raleway',sans-serif; cursor:pointer; }
+  .btn:hover { background:#3F66E0; }
+  dialog { border:0; padding:0; background:transparent; width:min(92vw,820px); }
+  dialog::backdrop { background:rgba(5,7,12,.82); backdrop-filter:blur(6px); }
+  .modal { background:#10131d; border:1px solid var(--line); border-radius:24px; overflow:hidden; color:var(--ink); }
+  .modal canvas, .modal img { width:100%; aspect-ratio:1; display:block; background:radial-gradient(60% 55% at 50% 55%, rgba(77,118,247,.22), transparent 70%); }
+  .modal .bar { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; color:var(--muted); font-size:14px; }
+  .modal button { background:transparent; border:1px solid var(--line); color:var(--ink); border-radius:10px; padding:8px 14px; cursor:pointer; font:600 13px 'Raleway',sans-serif; }
+  footer { text-align:center; color:var(--muted); font-size:13px; padding:0 24px 48px; }
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<header>
+  <h1>Маскот <span>Vectrum Dev</span>: 8 концепций</h1>
+  <p class="lead">Первый этап — выбрать одного героя. Все варианты в фирменных цветах, в нейтральной позе и с трёх сторон. Эмоции, позы, стикеры и анимации для рилсов делаем потом, уже для выбранного персонажа. Нажмите на картинку, чтобы увеличить, или «Покрутить в 3D».</p>
+  <div class="palette">
+    <span class="sw"><i style="background:#4D76F7"></i>#4D76F7 основной</span>
+    <span class="sw"><i style="background:#2F4FD8"></i>#2F4FD8 глубокий</span>
+    <span class="sw"><i style="background:#1C2A78"></i>#1C2A78 navy</span>
+    <span class="sw"><i style="background:#C9D6FF"></i>#C9D6FF светлый</span>
+    <span class="sw"><i style="background:#F0414E"></i>#F0414E акцент</span>
+  </div>
+</header>
+<main id="grid"></main>
+<footer>Модели собраны в three.js (mascot.js) — это рабочие 3D-концепты для выбора; финального героя доводим по деталям, материалам и риггингу.</footer>
+
+<dialog id="dlg"><div class="modal"><div id="stage"></div><div class="bar"><span id="cap"></span><button id="close">Закрыть</button></div></div></dialog>
+
+<script type="module">
+const LIST = [
+  ['vectr', 'Вектр', 'Знак-персонаж', 'Буквально наш логотип, повёрнутый «стрелкой вверх» и оживший: ноги — это лучи знака, на ногах красные кеды (красный штрих из логотипа).', 'Энергичный, всегда «на старте». Самый узнаваемый — знак и герой одно целое.'],
+  ['bit', 'Бит', 'Робот-экран', 'Голова-монитор: эмоции светятся прямо на экране, поэтому их можно менять бесконечно, даже анимировать как интерфейс. Антенна с красным огоньком.', 'Дружелюбный помощник-разработчик. Удобен для приложений: экран = любое состояние.'],
+  ['brace', 'Брейси', 'Код-зверёк', 'Круглый зверёк, у которого уши — фигурные скобки { }, а хвост — мигающий курсор «_». Ближе всего по духу к простому и милому маскоту.', 'Мягкий и обаятельный. Лучше всех подойдёт для стикеров.'],
+  ['cursor', 'Клик', 'Курсор', 'Живой курсор мыши, который парит над красным кружком «клика». Простой силуэт, читается даже в 32 px.', 'Шустрый и любопытный, «тыкает» во всё. Хорош для обучающих рилсов и подсказок в интерфейсе.'],
+  ['owl', 'Ноди', 'Сова-разработчик', 'Сова в очках: ночные кодинг-сессии и мудрость. На груди — шевроны-«перья» как у знака.', 'Спокойный эксперт и наставник. Голос бренда «объясняем сложное просто».'],
+  ['rocket', 'Лаунч', 'Ракета-запуск', 'Ракета с иллюминатором и красным носом — метафора запуска продукта и релизов.', 'Оптимист и мотиватор. Отлично ложится на анонсы, релизы, «мы запустили».'],
+  ['pixel', 'Пиксик', 'Воксельный зверёк', 'Собран из пикселей-кубиков: «цифровой» и игровой стиль, легко рисуется и в 2D (пиксель-арт), и в 3D.', 'Игривый геймер. Самый нестандартный стиль, хорошо выделяется в ленте.'],
+  ['bug', 'Баги', 'Жук-багфиксер', 'Жучок с четырьмя руками — успевает всё. Шутка про «баги»: это жук, который их чинит. Красные точки на панцире.', 'Многозадачный и самоироничный. Даёт много юмора для контента.']
+];
+const grid = document.getElementById('grid');
+LIST.forEach(([id, name, tag, idea, mood], i) => {
+  const el = document.createElement('article'); el.className = 'card';
+  el.innerHTML = `
+    <div class="hero"><span class="num">${String(i + 1).padStart(2, '0')}</span><img src="renders/${id}/three.png" alt="${name}" loading="lazy"></div>
+    <div class="views">${['front', 'side', 'back'].map(a => `<img src="renders/${id}/${a}.png" alt="${name}: ${a}" loading="lazy">`).join('')}</div>
+    <div class="body">
+      <div class="title"><h2>${name}</h2><small>${tag}</small></div>
+      <p><b>Идея.</b> ${idea}</p>
+      <p><b>Характер.</b> ${mood}</p>
+      <button class="btn" data-id="${id}" data-name="${name}">Покрутить в 3D</button>
+    </div>`;
+  grid.append(el);
+});
+
+const dlg = document.getElementById('dlg'), stageEl = document.getElementById('stage'), cap = document.getElementById('cap');
+let live = null;
+function closeLive() { if (live) { cancelAnimationFrame(live.raf); live.stage.renderer.dispose(); live = null; } stageEl.innerHTML = ''; }
+document.getElementById('close').onclick = () => dlg.close();
+dlg.addEventListener('close', closeLive);
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+grid.addEventListener('click', async e => {
+  const img = e.target.closest('img');
+  if (img) { closeLive(); stageEl.innerHTML = `<img src="${img.src}" alt="">`; cap.textContent = img.alt; dlg.showModal(); return; }
+  const b = e.target.closest('.btn'); if (!b) return;
+  closeLive();
+  const canvas = document.createElement('canvas'); stageEl.append(canvas);
+  cap.textContent = `${b.dataset.name} — тяните мышью, чтобы повернуть`;
+  dlg.showModal();
+  const [{ buildMascot, animateRig }, { createStage, loadFont }, { OrbitControls }] = await Promise.all([
+    import('./mascot.js'), import('./stage.js'), import('./vendor/addons/OrbitControls.js')]);
+  const font = await loadFont();
+  const stage = createStage(canvas);
+  const size = canvas.clientWidth; stage.resize(size, size, Math.min(devicePixelRatio, 2));
+  const rig = buildMascot(b.dataset.id, { emotion: 'happy', pose: 'idle' }, font);
+  stage.setRigs([rig]);
+  const ctl = new OrbitControls(stage.camera, canvas); ctl.target.set(0, 1.3, 0); ctl.enableDamping = true; ctl.enablePan = false;
+  ctl.autoRotate = true; ctl.autoRotateSpeed = 1.2; ctl.minDistance = 4; ctl.maxDistance = 12;
+  ctl.addEventListener('start', () => (ctl.autoRotate = false));
+  live = { stage, raf: 0 };
+  const t0 = performance.now();
+  const loop = () => { if (!live) return; animateRig(rig, (performance.now() - t0) / 1000, true); ctl.update(); stage.render(); live.raf = requestAnimationFrame(loop); };
+  loop();
+});
+</script>
+</body>
+</html>
