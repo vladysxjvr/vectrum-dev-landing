@@ -186,6 +186,11 @@ function makeProps(emotion, font, anchor) {
   if (emotion === 'surprised' && font) {
     const q = mesh(textGeo('!', font, 0.46, 0.12), mat(BRAND.red)); q.rotation.z = -0.15; g.add(q); items.push(q);
   }
+  if (emotion === 'sleepy' && font) {
+    [[0, 0, 0.26], [0.25, 0.28, 0.19], [0.44, 0.5, 0.14]].forEach(([x, y, sz]) => { const z = mesh(textGeo('Z', font, sz, 0.06), mat('#7FA0FF', { glow: true })); z.position.set(x, y, 0); z.rotation.z = -0.15; g.add(z); items.push(z); });
+  }
+  if (emotion === 'error' && font) { const e = mesh(textGeo('404', font, 0.26, 0.08), mat(BRAND.red, { glow: true })); e.rotation.z = -0.12; g.add(e); items.push(e); }
+  if (emotion === 'angry' && font) { const e = mesh(textGeo('#!', font, 0.28, 0.08), mat(BRAND.red)); e.rotation.z = -0.12; g.add(e); items.push(e); }
   if (emotion === 'love') {
     [[0, 0, 0.3, -0.25], [-0.42, 0.3, 0.2, 0.2], [0.25, 0.45, 0.15, -0.4]].forEach(([x, y, sz, rz]) => {
       const h = mesh(heartGeo(sz), mat(BRAND.red, { rough: 0.3, clear: 0.9 })); h.position.set(x, y, 0); h.rotation.z = rz; g.add(h); items.push(h);
@@ -536,16 +541,56 @@ function vectrumLogo(size) {
   return g;
 }
 
+// Glitch's face: glowing shapes in the dark hood. Eyes at (±0.15, 1.62), cursor mouth at (0.02, 1.43).
+function glitchFace(body, emotion) {
+  const B = mat('#7FA0FF', { glow: true }), R = mat('#FF4B5C', { glow: true });
+  const Z = 0.71, EY = 1.62, MY = 1.43, blinkers = [];
+  const add = (o, x, y, z = Z) => { o.position.set(x, y, z); body.add(o); return o; };
+  const eye = (k, build) => { const g = new THREE.Group(); build(g); add(g, k * 0.15, EY); blinkers.push(g); return g; };
+  const bar = (m, len, rot = 0, r = 0.022) => { const c = capsule(m, r, len); c.rotation.z = Math.PI / 2 + rot; c.scale.z = 0.5; return c; };
+  const arc = (m, r, up = true) => { const t = mesh(new THREE.TorusGeometry(r, 0.022, 10, 32, Math.PI), m); if (!up) t.rotation.z = Math.PI; t.scale.z = 0.5; return t; };
+  const chev = (k, m) => eye(k, g => { const e = mesh(chevronGeo(0.16, 0.03), m); e.rotation.z = k > 0 ? Math.PI : 0; g.add(e); });
+  const ring = (m, r) => mesh(new THREE.TorusGeometry(r, 0.022, 10, 40), m);
+  const cursor = (m = R, len = 0.08, x = 0.02, y = MY) => add(bar(m, len), x, y);
+  switch (emotion) {
+    case 'happy': [-1, 1].forEach(k => eye(k, g => g.add(arc(B, 0.07)))); add(arc(R, 0.06, false), 0.01, MY + 0.03); break;
+    case 'joy': {
+      [-1, 1].forEach(k => eye(k, g => g.add(arc(B, 0.07))));
+      const sh = new THREE.Shape(); sh.absarc(0, 0, 0.12, Math.PI, 2 * Math.PI, false); sh.closePath();
+      add(mesh(new THREE.ShapeGeometry(sh, 24), R), 0.01, MY + 0.07, 0.725); break;
+    }
+    case 'love': [-1, 1].forEach(k => eye(k, g => { const h = mesh(heartGeo(0.17), R); h.scale.z = 0.3; g.add(h); })); add(arc(R, 0.05, false), 0.01, MY + 0.02); break;
+    case 'wink': chev(-1, B); eye(1, g => g.add(arc(B, 0.07))); add(arc(R, 0.06, false), 0.03, MY + 0.03); break;
+    case 'surprised': [-1, 1].forEach(k => eye(k, g => g.add(ring(B, 0.075)))); add(ring(R, 0.04), 0.01, MY - 0.01); break;
+    case 'thinking':
+      [-1, 1].forEach(k => eye(k, g => { const d = sphere(B, 0.045, 0.045, 0.01); d.position.set(0.03, 0.04, 0); g.add(d); }));
+      cursor(R, 0.07, 0.07, MY + 0.01); break;
+    case 'sad': {
+      [-1, 1].forEach(k => eye(k, g => { const a = arc(B, 0.07, false); a.position.y = 0.03; g.add(a); { const b = bar(B, 0.06, k * 0.4); b.position.set(-k * 0.01, 0.1, 0); g.add(b); } }));
+      add(arc(R, 0.05), 0.01, MY - 0.03);
+      const t = sphere(B, 0.025, 0.035, 0.01); add(t, -0.17, EY - 0.12); break;
+    }
+    case 'angry': [-1, 1].forEach(k => eye(k, g => { g.add(bar(R, 0.12, k * 0.45)); const d = sphere(R, 0.03, 0.03, 0.01); d.position.set(0, -0.05, 0); g.add(d); })); add(bar(R, 0.1), 0.01, MY); break;
+    case 'error': [-1, 1].forEach(k => eye(k, g => { g.add(bar(R, 0.12, 0.8)); g.add(bar(R, 0.12, -0.8)); })); add(bar(R, 0.1), 0.01, MY); break;
+    case 'sleepy': [-1, 1].forEach(k => eye(k, g => g.add(bar(B, 0.1)))); add(ring(R, 0.025), 0.03, MY); break;
+    case 'cool': {
+      const g = new THREE.Group();
+      [-1, 1].forEach(k => { const l = mesh(new THREE.BoxGeometry(0.16, 0.09, 0.01), B); l.position.set(k * 0.15, -0.02, 0); g.add(l); });
+      { const b = bar(B, 0.34, 0, 0.014); b.position.set(0, 0.02, 0); g.add(b); }
+      add(g, 0, EY); blinkers.push(g); add(arc(R, 0.06, false), 0.04, MY + 0.03); break;
+    }
+    default: chev(-1, B); chev(1, B); cursor();
+  }
+  return blinkers;
+}
+
 // 9. Глитч — hacker in a hoodie, void face with glowing chevron eyes
-function buildHoodie() {
+function buildHoodie(emotion) {
   const body = new THREE.Group(), cloth = mat('#1A2350', { rough: 0.85, clear: 0 });
   const hood = sphere(cloth, 0.68, 0.74, 0.66); hood.position.y = 1.62; body.add(hood);
   const voidF = sphere(mat('#04060C', { rough: 0.9, clear: 0 }), 0.46, 0.5, 0.22); voidF.position.set(0, 1.56, 0.5); body.add(voidF);
   const rim = mesh(new THREE.TorusGeometry(0.47, 0.07, 16, 64), cloth); rim.scale.set(1, 1.08, 1); rim.position.set(0, 1.56, 0.56); body.add(rim);
-  const glow = mat('#7FA0FF', { glow: true });
-  const blinkers = [];
-  [-1, 1].forEach(k => { const e = mesh(chevronGeo(0.16, 0.03), glow); e.rotation.z = k > 0 ? Math.PI : 0; e.position.set(k * 0.15, 1.62, 0.7); body.add(e); blinkers.push(e); });
-  const cur = capsule(mat(BRAND.red, { glow: true }), 0.022, 0.08); cur.rotation.z = Math.PI / 2; cur.position.set(0.02, 1.43, 0.71); body.add(cur);
+  const blinkers = glitchFace(body, emotion);
   const torso = mesh(new RoundedBoxGeometry(1.15, 0.95, 0.72, 6, 0.32), cloth); torso.position.y = 0.82; body.add(torso);
   const logo = vectrumLogo(0.26); logo.position.set(0.02, 0.74, 0.37); body.add(logo);
   [-1, 1].forEach(k => {
@@ -554,7 +599,7 @@ function buildHoodie() {
     body.add(sneaker(k * 0.27));
   });
   const limb = { len: 0.5, r: 0.12, armMat: cloth, handMat: cloth, handR: 0.13 };
-  return { body, arms: [makeArm(-1, new THREE.Vector3(-0.6, 1.12, 0), limb), makeArm(1, new THREE.Vector3(0.6, 1.12, 0), limb)], blinkers, extras: {}, propAnchor: new THREE.Vector3(1, 2.6, 0.2) };
+  return { body, arms: [makeArm(-1, new THREE.Vector3(-0.6, 1.12, 0), limb), makeArm(1, new THREE.Vector3(0.6, 1.12, 0), limb)], blinkers, extras: {}, propAnchor: new THREE.Vector3(0.85, 2.4, 0.2) };
 }
 
 // 10. Вектр Swag — the logo-character with shades and a backwards cap

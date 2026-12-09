@@ -34,7 +34,7 @@ export function createStage(canvas, { preserve = false } = {}) {
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
-  const stage = { renderer, scene, camera, rigs: [] };
+  const stage = { renderer, scene, camera, ground, rigs: [] };
 
   stage.frame = (width = 1, centerY = 1.45) => {
     const dist = 4.2 * Math.max(1, width * 0.8);
